@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FFA Admin</title>
+<body style="font:16px system-ui;max-width:600px;margin:30px auto;padding:0 16px"><h1>Pending students</h1>
+<form id="f"><input id="em" type="email" placeholder="Admin email"> <input id="pw" type="password" placeholder="Password"> <button>Log in</button></form><p id="msg"></p><div id="list"></div>
+<script>
+let tok;const $=i=>document.getElementById(i);
+async function api(u,b){const r=await fetch('/api/'+u,{method:b?'POST':'GET',headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:b&&JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error);return j}
+async function load(){const rows=await api('admin/pending');$('list').replaceChildren(...rows.map(s=>{const b=document.createElement('button');b.style.display='block';b.textContent=`Approve ${s.name} (${s.level}, ${s.email})`;b.onclick=async()=>{$('msg').textContent=(await api('admin/approve/'+s.id,{})).student_id;load()};return b}));if(!rows.length)$('list').textContent='No pending registrations.'}
+$('f').onsubmit=async e=>{e.preventDefault();try{tok=(await api('login',{email:$('em').value,password:$('pw').value})).token;await load()}catch(x){$('msg').textContent=x.message}};
+</script>

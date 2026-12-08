@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Future Focus Academy</title>
+<style>
+:root{color-scheme:dark;--bg:#17151c;--card:#221f29;--line:#36313f;--tx:#f5f2ec;--mu:#aaa3b3;--gold:#f2b84b;--hero:#4b347a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,sans-serif}
+h1,h2,h3{margin:0 0 10px;line-height:1.15}h1{font-size:clamp(26px,4vw,40px)}small{color:var(--mu)}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+button{cursor:pointer}.go{background:var(--gold);color:#201700;border:0;font-weight:700;border-radius:99px}
+#app{display:grid;grid-template-columns:210px 1fr;min-height:100vh}nav{border-right:1px solid var(--line);padding:20px;display:flex;flex-direction:column;gap:6px}
+nav a{color:var(--mu);text-decoration:none;padding:9px 12px;border-radius:10px}nav a:hover{background:var(--card);color:var(--tx)}
+main{padding:20px;min-width:0}header{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.pill{background:var(--card);border-radius:99px;padding:8px 14px}.hero{background:var(--hero);border-radius:20px;padding:26px;display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
+#subs{display:flex;gap:12px;overflow-x:auto;max-width:100%}.sub{background:#fff;color:#201a30;border-radius:14px;padding:16px;min-width:140px;min-height:150px}.sub:nth-child(even){background:var(--gold)}
+.cols{display:grid;grid-template-columns:2fr 1fr;gap:24px;margin-top:24px}.row{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:12px;margin-bottom:10px}
+progress{width:100%;accent-color:var(--gold)}#login,.box{max-width:340px;margin:12vh auto;padding:20px;display:grid;gap:10px}[hidden]{display:none!important}textarea{width:100%}
+@media(max-width:760px){#app{grid-template-columns:1fr}nav{flex-direction:row;overflow-x:auto;border:0;padding:10px}.cols{grid-template-columns:1fr}}
+</style>
+<form id="login"><h1>Future Focus Academy</h1><small>Learn • Practice • Achieve</small>
+<input id="em" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button class="go" data-t="login">Log in</button><small id="err"></small><button type="button" id="toUp">No account? Sign up</button></form>
+<form id="up" class="box" hidden><h2>Create your account</h2><input name="name" placeholder="Full name" required><input name="email" type="email" placeholder="Email" required><input name="phone" placeholder="Phone" required><input name="school" placeholder="School" required>
+<input name="password" type="password" minlength="8" placeholder="Password (8+ characters)" required><select name="level"><option>OL</option><option>AL</option><option>TVEE</option></select><div id="pick"></div><button class="go">Sign up</button><small id="upmsg"></small><button type="button" id="toIn">I have an account</button></form>
+<div id="app" hidden><nav><h3>FFA</h3><a href="#top" data-t="dash">Dashboard</a><a href="#lessons" data-t="lessons">Lessons</a><a href="#classes" data-t="classes">Live classes</a><a href="#tutor" data-t="tutor">AI Tutor</a></nav>
+<main id="top"><header><span class="pill" id="pts"></span><span class="pill" id="str"></span><button id="lang">Français</button><button id="out" data-t="out">Log out</button></header>
+<section class="hero"><div><p id="hi"></p><h1 id="head"></h1><small id="sid" style="color:#ddd"></small></div><div id="subs"></div></section>
+<div class="cols"><section id="lessons"><h2 data-t="lessons">Lessons</h2><progress id="bar" max="100" value="0"></progress><div id="list"></div>
+<article id="read" style="white-space:pre-wrap"></article>
+<div id="premium"><h2>Premium</h2><p id="price"></p><input id="phone" placeholder="2376XXXXXXXX (MoMo)"> <button data-pay="momo">MTN MoMo</button> <button data-pay="orange">Orange Money</button> <button id="check">Check payment</button><p id="paymsg"></p></div><div id="tutor"><h2 data-t="tutor">AI Tutor</h2><textarea id="ask" rows="3"></textarea><button class="go" id="send" data-t="send">Ask</button><p id="ans" style="white-space:pre-wrap"></p></div></section>
+<section id="classes"><h2 data-t="classes">Live classes</h2><div id="cl"></div></section></div></main></div>
+<script>
+const T={en:{login:'Log in',dash:'Dashboard',lessons:'Lessons',classes:'Live classes',tutor:'AI Tutor',out:'Log out',send:'Ask',hi:'Welcome back',done:'lessons completed',mark:'Mark done',join:'Join',none:'Nothing here yet.',days:'day streak',pts:'points'},
+fr:{login:'Se connecter',dash:'Tableau de bord',lessons:'Leçons',classes:'Cours en direct',tutor:'Tuteur IA',out:'Déconnexion',send:'Demander',hi:'Bon retour',done:'leçons terminées',mark:'Terminer',join:'Rejoindre',none:'Rien pour le moment.',days:'jours de suite',pts:'points'}};
+let L='en',D,tok=sessionStorage.t;
+const $=i=>document.getElementById(i),e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+async function api(u,b){const r=await fetch('/api/'+u,{method:b?'POST':'GET',headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:b&&JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error);return j}
+function draw(){const t=T[L];document.documentElement.lang=L;document.querySelectorAll('[data-t]').forEach(x=>x.textContent=t[x.dataset.t]);$('lang').textContent=L=='en'?'Français':'English';if(!D)return;
+const n=D.lessons.filter(l=>l.done).length,none=`<p><small>${t.none}</small></p>`;
+$('hi').textContent=t.hi+', '+D.name+'!';$('head').textContent=n+' '+t.done;$('sid').textContent=D.studentId;$('pts').textContent=D.points+' '+t.pts;$('str').textContent=D.streak+' '+t.days;
+$('bar').value=D.lessons.length?100*n/D.lessons.length:0;
+$('subs').innerHTML=D.subjects.map(s=>`<div class="sub"><h3>${e(s.name)}</h3>${e(s.teacher)}</div>`).join('');
+$('list').innerHTML=D.lessons.map(l=>`<div class="row"><span>${e(l.title)}<br><small>${e(l.subject)}</small></span>${l.done?'✓':`<button data-id="${l.id}">${t.mark}</button>`}<button data-read="${l.id}">→</button></div>`).join('')||none;
+$('cl').innerHTML=D.classes.map(c=>`<div class="row"><span>${e(c.title)}<br><small>${new Date(c.starts_at).toLocaleString(L)}</small></span><a class="pill" style="color:inherit" href="${e(c.link)}" target="_blank" rel="noopener">${t.join}</a></div>`).join('')||none}
+async function load(){try{D=await api('dashboard');$('login').hidden=true;$('up').hidden=true;$('app').hidden=false;draw();check()}catch(x){$('err').textContent=x.message}}
+$('login').onsubmit=async v=>{v.preventDefault();try{const r=await api('login',{email:$('em').value,password:$('pw').value});if(r.role!='student')throw Error('This screen is for students');tok=sessionStorage.t=r.token;load()}catch(x){$('err').textContent=x.message}};
+$('lang').onclick=()=>{L=L=='en'?'fr':'en';draw()};$('out').onclick=()=>{sessionStorage.clear();location.reload()};
+$('list').onclick=async v=>{const rd=v.target.dataset.read;if(rd){try{const l=await api('lessons/'+rd);$('read').textContent=l.title+'\n\n'+(l.body||'')}catch(x){$('read').textContent=x.message}return}const id=v.target.dataset.id;if(id){await api(`lessons/${id}/complete`,{});load()}};
+$('send').onclick=async()=>{$('ans').textContent='…';try{$('ans').textContent=(await api('tutor',{question:$('ask').value})).answer}catch(x){$('ans').textContent=x.message}};
+async function check(){const r=await api('pay/check',{});$('price').textContent=r.premium?'Premium active':r.price+' FCFA';}
+$('check').onclick=()=>check().catch(x=>$('paymsg').textContent=x.message);
+document.querySelectorAll('[data-pay]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const r=await api('pay',{provider:b.dataset.pay,phone:$('phone').value.trim()});if(r.url)location.href=r.url;else $('paymsg').textContent=r.message}catch(x){$('paymsg').textContent=x.message}b.disabled=false});
+let subs=[];const up=$('up');
+function pick(){$('pick').innerHTML=subs.filter(s=>s.level==up.level.value).map(s=>`<label><input type="checkbox" value="${s.id}"> ${e(s.name)}</label><br>`).join('')}
+$('toUp').onclick=async()=>{$('login').hidden=true;up.hidden=false;try{subs=await api('subjects');pick()}catch(x){$('upmsg').textContent=x.message}};
+$('toIn').onclick=()=>{up.hidden=true;$('login').hidden=false};up.level.onchange=pick;
+up.onsubmit=async v=>{v.preventDefault();const b=Object.fromEntries(new FormData(up));b.subjects=[...up.querySelectorAll(':checked[type=checkbox]')].map(x=>+x.value);try{$('upmsg').textContent=(await api('register',b)).message}catch(x){$('upmsg').textContent=x.message}};
+// Browsers with no session start on login, with sign-up one tap away.
+if(tok)load();
+</script></html>
